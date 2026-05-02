@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tanishka & Dad - Game Assistant Bot</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .chat-container {
+            width: 450px;
+            background: #16213e;
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+        h2 {
+            text-align: center;
+            color: #00ffff;
+            margin-top: 0;
+            text-shadow: 0 0 5px #00ffff;
+        }
+        #chat-box {
+            height: 350px;
+            border-radius: 10px;
+            padding: 15px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            background: #0f0f1b;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border: 1px solid #ff00ff;
+        }
+        .message {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 20px;
+            line-height: 1.4;
+            font-size: 15px;
+        }
+        .user-msg {
+            background-color: #ff00ff;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+            box-shadow: 0 0 10px #ff00ff;
+        }
+        .bot-msg {
+            background-color: #00ffff;
+            color: black;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+            box-shadow: 0 0 10px #00ffff;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            outline: none;
+            font-size: 16px;
+            background: #e0e0e0;
+        }
+        button {
+            padding: 12px 20px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            color: black;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            box-shadow: 0 0 10px #ff00ff;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <h2>🤖 Game Assistant Bot</h2>
+    
+    <div id="chat-box"></div>
+    
+    <div class="input-group">
+        <input type="text" id="message" placeholder="Say hello or ask about points...">
+        <button id="send-btn">Send</button>
+    </div>
+</div>
+
+<script type="module">
+    // 1. IMPORT FIREBASE (Using Web CDN links so it works instantly in HTML)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-analytics.js";
+    import { getDatabase, ref, push, onChildAdded, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+
+    // 2. YOUR EXACT FIREBASE CONFIGURATION
+    const firebaseConfig = {
+      apiKey: "AIzaSyC6W3bb68zREHcKW0717bwr4W_9TJH0NTM",
+      authDomain: "tanishka-dad-game.firebaseapp.com",
+      databaseURL: "https://tanishka-dad-game-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "tanishka-dad-game",
+      storageBucket: "tanishka-dad-game.firebasestorage.app",
+      messagingSenderId: "473905135643",
+      appId: "1:473905135643:web:bff7d34593370cd0fc78be",
+      measurementId: "G-T1KWMC7J9C"
+    };
+
+    // 3. INITIALIZE FIREBASE
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const db = getDatabase(app);
+    
+    // Create a folder in your database called 'bot-chat'
+    const chatRef = ref(db, 'bot-chat');
+
+    // UI Elements
+    const chatBox = document.getElementById('chat-box');
+    const messageInput = document.getElementById('message');
+    const sendBtn = document.getElementById('send-btn');
+
+    // --- THE BOT'S BRAIN ---
+    function getBotResponse(userText) {
+        let text = userText.toLowerCase();
+
+        if (text.includes("hello") || text.includes("hi")) {
+            return "Hello! I am the Tanishka & Dad Game Bot. 🎮";
+        } 
+        else if (text.includes("point") || text.includes("score")) {
+            return "Points are given for doing good deeds and finishing homework!";
+        }
+        else if (text.includes("win") || text.includes("winner")) {
+            return "TANISKA WILL BE WIN! 🏆";
+        }
+        else if (text.includes("dad")) {
+            return "Dad better watch out, Tanishka is playing to win! 😉";
+        }
+        else {
+            return "I am a simple bot. Try saying 'hello', asking about 'points', or asking who will 'win'!";
+        }
+    }
+
+    // --- SENDING MESSAGES ---
+    sendBtn.addEventListener('click', () => {
+        const text = messageInput.value.trim();
+
+        if (text !== '') {
+            // Send USER message
+            push(chatRef, {
+                sender: "User",
+                text: text,
+                timestamp: serverTimestamp()
+            });
+            
+            messageInput.value = ''; // Clear text box
+
+            // Make bot reply after 1 second
+            setTimeout(() => {
+                const botReply = getBotResponse(text);
+                
+                // Send BOT message
+                push(chatRef, {
+                    sender: "Bot",
+                    text: botReply,
+                    timestamp: serverTimestamp()
+                });
+            }, 1000);
+        }
+    });
+
+    // Press Enter to send
+    messageInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendBtn.click();
+    });
+
+    // --- RECEIVING MESSAGES ---
+    onChildAdded(chatRef, (snapshot) => {
+        const data = snapshot.val();
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message';
+        
+        if (data.sender === "Bot") {
+            messageDiv.classList.add("bot-msg");
+            messageDiv.innerHTML = `<strong>🤖 Bot:</strong> ${data.text}`;
+        } else {
+            messageDiv.classList.add("user-msg");
+            messageDiv.innerHTML = `<strong>👤 You:</strong> ${data.text}`;
+        }
+        
+        chatBox.appendChild(messageDiv);
+        chatBox.scrollTop = chatBox.scrollHeight; // Auto scroll down
+    });
+</script>
+
+</body>
+</html>
